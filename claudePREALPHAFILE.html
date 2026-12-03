@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>UAFL Simulator · Franchise & Playoff Edition</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070a0f">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #070a0f;
+  --fg: #f1f5f9;
+  --m: #94a3b8;
+  --l: rgba(255, 255, 255, 0.12);
+  --c: #0e141d;
+  --c2: #151e2b;
+  --ac: #10b981;
+  --ac-glow: rgba(16, 185, 129, 0.32);
+  --gold: #f59e0b;
+  --elite: #38bdf8;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: radial-gradient(circle at 50% 0%, #121c2b 0%, var(--bg) 65%);
+  color: var(--fg);
+  font: 14px/1.45 'Inter', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(7, 10, 15, 0.9);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--l);
+  padding: 10px 18px;
+}
+.topbar-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-tag {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #03140d;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  padding: 3px 9px;
+  border-radius: 6px;
+  box-shadow: 0 0 16px var(--ac-glow);
+}
+h1, h2, h3 {
+  font-family: 'Barlow Condensed', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+h1 { font-size: 23px; font-weight: 800; line-height: 1; }
+h2 { font-size: 22px; font-weight: 800; margin: 8px 0; }
+h3 { font-size: 16px; font-weight: 700; margin: 16px 0 8px; color: var(--ac); }
+.mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+.m, small { color: var(--m); }
+
+nav {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  background: var(--c);
+  padding: 4px;
+  border-radius: 9px;
+  border: 1px solid var(--l);
+}
+nav a {
+  padding: 6px 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  color: var(--m);
+  border-radius: 6px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+nav a:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+nav a.on {
+  background: var(--ac);
+  color: #03150e;
+  box-shadow: 0 2px 12px var(--ac-glow);
+}
+
+#app {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 18px;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+button, select {
+  font-family: inherit;
+  font-size: 13px;
+  padding: 7px 12px;
+  border: 1px solid var(--l);
+  border-radius: 7px;
+  background: var(--c2);
+  color: var(--fg);
+  cursor: pointer;
+}
+button {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+button:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+button.pri {
+  background: linear-gradient(180deg, #10b981, #059669);
+  color: #03150e;
+  border: none;
+  box-shadow: 0 4px 14px var(--ac-glow);
+}
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.games-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(160deg, var(--c2), var(--c));
+  border: 1px solid var(--l);
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+.card.clickable { cursor: pointer; transition: border-color 0.15s, transform 0.12s; }
+.card.clickable:hover { border-color: var(--ac); transform: translateY(-1px); }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 820px) { .two-col { grid-template-columns: 1fr; } }
+
+.panel {
+  background: var(--c);
+  border: 1px solid var(--l);
+  border-radius: 12px;
+  padding: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.sc { overflow-x: auto; border-radius: 8px; border: 1px solid var(--l); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--m);
+  background: rgba(0, 0, 0, 0.4);
+  padding: 7px 9px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--l);
+}
+td {
+  padding: 6px 9px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  white-space: nowrap;
+}
+tr:hover td { background: rgba(255, 255, 255, 0.03); }
+
+.ovr-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+}
+.ovr-hi { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+.ovr-mid { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.38); }
+.ovr-lo { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+
+.pbp {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  max-height: 420px;
+  overflow: auto;
+  background: var(--bg);
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--l);
+  margin-top: 8px;
+}
+
+/* 16-Team Advancing Playoff Bracket */
+.bracket-wrap { overflow-x: auto; padding: 10px 0 18px; }
+.bracket {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(220px, 1fr));
+  gap: 18px;
+  min-width: 920px;
+  align-items: stretch;
+}
+.bracket-round {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 14px;
+}
+.bracket-round h3 { margin: 0 0 6px; color: var(--gold); font-size: 15px; }
+.bracket-game {
+  border: 1px solid var(--l);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--c2);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+.bracket-game .game-label {
+  padding: 4px 10px;
+  background: rgba(0, 0, 0, 0.45);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--m);
+  text-transform: uppercase;
+  display: flex;
+  justify-content: space-between;
+}
+.bracket-team {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+}
+.bracket-team:last-child { border-bottom: 0; }
+.bracket-team.win {
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.2), transparent);
+}
+.champ-banner {
+  border: 2px solid var(--gold);
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.18), rgba(16, 185, 129, 0.1));
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin: 14px 0;
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-tag">UAFL</div>
+      <div>
+        <h1>UAFL Football Simulator</h1>
+        <div class="m" style="font-size:11px;letter-spacing:.04em;text-transform:uppercase">Broadcast &amp; Championship Edition</div>
+      </div>
+    </div>
+    <nav id="nav"></nav>
+  </div>
+</header>
+<div id="app"></div>
+
+<script>
+// UAFL Sim Engine - play-by-play, ratings-driven
+let rnd=Math.random;
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const gs=()=>Math.sqrt(-2*Math.log(rnd()||1e-9))*Math.cos(6.2832*rnd());
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),z=v=>(v-70)/10,av=a=>a.reduce((s,x)=>s+x,0)/a.length,sg=x=>1/(1+Math.exp(-x));
+const expo=m=>-Math.log(rnd()||1e-9)*m;
+const KEYS={QB:'acc deep short med dec aware pocket pres arm mob run secure',RB:'vis acc spd pow elus bal brk rec pblk secure',WR:'route sep spd acc hands cont rel aware blk',TE:'route sep spd acc hands cont rel aware blk',OL:'pblk rblk str foot aware tech intr edge',DL:'rush rdef str shed tack purs tech',LB:'rdef cov tack purs aware blitz shed',CB:'man zone spd acc aware react ball tack purs',S:'man zone spd acc aware react ball tack purs',K:'acc pow cons dir pres',P:'acc pow cons dir pres'};
+const CNT={QB:1,RB:2,WR:2,TE:2,OL:5,DL:4,LB:3,CB:2,S:2,K:1,P:1};
+const WT={QB:.22,OL:.16,WR:.11,TE:.04,RB:.05,DL:.15,LB:.06,CB:.08,S:.07,K:.03,P:.01};
+const SUR='Smith Jones Brown Davis Miller Wilson Moore Taylor Anderson Thomas Jackson White Harris Martin Thompson Garcia Martinez Robinson Clark Lewis Lee Walker Hall Allen Young King Wright Scott Green Baker Adams Nelson Hill Campbell Mitchell Roberts Carter Phillips Evans Turner Torres Parker Collins Edwards Stewart Morris Murphy Cook Rogers Reed Bell Cooper Bailey Ward Ross Price Bennett Wood Barnes Hayes Foster Gray Brooks Kelly Sanders Powell Long Patterson Hughes Flores Washington Butler Simmons Bryant Alexander Russell Griffin Hayes Myers Ford Hamilton Graham Sullivan Wallace Woods Cole West Jordan Owens Reynolds Fisher Ellis Harrison Gibson McDonald Cruz Marshall Gomez Murray Freeman Wells Webb Simpson Stevens Tucker Porter Hunter Hicks Crawford Henry Boyd Mason Morales Kennedy Warren Dixon Ramos Reyes Burns Gordon Shaw Holmes Rice Robertson Hunt Black Daniels Palmer Mills Nichols Grant Knight Ferguson Rose Stone Hawkins Dunn Perkins Hudson Spencer Gardner Stephens Payne Pierce Berry Matthews Arnold Wagner Willis Ray Watkins Olson Carroll Duncan Snyder Hart Cunningham Bradley Lane Andrews Ruiz Harper Fox Riley Armstrong Carpenter Weaver Greene Lawrence Elliott Chavez Sims Austin Peters Kelley Franklin Lawson'.split(' ');
+function mkTeam(id,name,lg){rnd=mul(hash(name));const q=cl(70+gs()*2.8,61,79);
+ const T={id,name,lg,q:0,P:{},sch:{pass:cl(.5+gs()*.04,.42,.58),blitz:cl(.22+gs()*.06,.08,.4),man:cl(.35+gs()*.1,.15,.6),aggr:cl(.5+gs()*.2,.1,.9)}};
+ for(const p in CNT){T.P[p]=[];for(let i=0;i<CNT[p];i++){const b=q+gs()*(p=='QB'?7:4.5)-(i?5:0),r={};KEYS[p].split(' ').forEach(k=>r[k]=Math.round(cl(b+gs()*5,38,99)));
+  T.P[p].push({id:id+p+i,n:String.fromCharCode(65+Math.floor(rnd()*26))+'. '+SUR[Math.floor(rnd()*SUR.length)],pos:p,team:id,r})}}
+ T.q=strength(T);return T}
+function strength(T){let s=0;for(const p in WT)s+=WT[p]*av(T.P[p].map(x=>av(Object.values(x.r))));return Math.round(s/ (Object.values(WT).reduce((a,b)=>a+b)) *10)/10}
+const recAb=p=>p.pos=='RB'?p.r.rec*.5+p.r.spd*.3+p.r.elus*.2:p.r.route*.35+p.r.sep*.3+p.r.spd*.2+p.r.rel*.15;
+const posTxt=y=>y>50?'own '+(100-y):y==50?'50':'opp '+y;
+function simGame(H,A,seed){
+ rnd=mul(seed);const T=[H,A],g={t:[H.name,A.name],id:[H.id,A.id],sc:[0,0],q:[[0,0,0,0,0],[0,0,0,0,0]],ps:{},ts:[0,1].map(()=>({})),drives:[],pbp:[],key:[],to:[3,3]};
+ const inc=(p,k,v=1)=>{const s=g.ps[p.id]||(g.ps[p.id]={id:p.id,n:p.n,pos:p.pos,t:p.team});s[k]=(s[k]||0)+v},mx=(p,k,v)=>{inc(p,k,0);const s=g.ps[p.id];if(v>(s[k]||0))s[k]=v},ti=(t,k,v=1)=>g.ts[t][k]=(g.ts[t][k]||0)+v;
+ const r0=rnd()<.5?0:1;let off=r0,yd=75,down=1,dist=10,qtr=1,clock=900,ot=0,dr=null,done=false;
+ const nm=()=>g.t[off].split(' ').pop();
+ const log=(t)=>{g.pbp.push({q:qtr,c:clock,o:off,txt:t});return t},keyp=t=>g.key.push({q:qtr,c:clock,txt:t});
+ const ck=()=>{const m=Math.floor(Math.max(clock,0)/60),s=Math.max(clock,0)%60;return(qtr>4?'OT':'Q'+qtr)+' '+m+':'+String(s).padStart(2,'0')};
+ const newDr=(how)=>{dr={o:off,q:qtr,c:clock,start:posTxt(yd),pl:0,y:0,how,t0:clock,fr:qtr}};
+ const endDr=(res)=>{if(!dr)return;dr.res=res;dr.sec=Math.max(0,(dr.t0-clock)+(dr.q-qtr)*0);g.drives.push(dr);dr=null;ti(off,'drives')};
+ const poss=(no,nyd,res,how)=>{endDr(res);off=no;yd=cl(nyd,1,99);down=1;dist=Math.min(10,yd);newDr(how)};
+ const pts=(t,p)=>{g.sc[t]+=p;g.q[t][Math.min(qtr,5)-1]+=p};
+ const elapse=(s,stop)=>{const lateHalf=(qtr==2||qtr==4||qtr>4)&&clock<=120,tr=g.sc[off]<g.sc[1-off];
+  if(!stop&&lateHalf&&tr&&g.to[off]>0&&s>10){g.to[off]--;s=7;g.pbp.push({q:qtr,c:clock,o:off,txt:nm()+' timeout'})}
+  if(!stop&&tr&&qtr==4&&clock<300&&s>14&&!(lateHalf&&s==7))s=Math.round(s*.7);
+  if(!stop&&!tr&&qtr==4&&clock<300&&g.sc[off]>g.sc[1-off])s+=8;
+  clock-=s;ti(off,'top',s);if(dr)dr.pl+=0};
+ const rzCheck=()=>{if(dr&&!dr.rz&&yd<=20){dr.rz=1;ti(off,'rzt')}};
+ const kickoff=(to,how)=>{
+  const o2=to;if(rnd()<.62)poss(o2,75,'',how);else{const ret=cl(Math.round(22+gs()*6),8,45);poss(o2,100-ret,'',how)}};
+ const tdScore=(t,desc)=>{pts(t,6);ti(t,'td');keyp(ck()+' '+desc);
+  const two=(g.sc[1-t]-g.sc[t]==2&&qtr==4)||(g.sc[1-t]-g.sc[t]==5&&qtr==4)||(g.sc[1-t]-g.sc[t]==8&&qtr==4&&clock<420);
+  const K=T[t].P.K[0];
+  if(two){const ok=rnd()<.48;if(ok)pts(t,2);log('Two-point try '+(ok?'GOOD':'fails'))}
+  else{const ok=rnd()<cl(.945+z(K.r.acc)*.01,.88,.99);inc(K,'xpa');ti(t,'xpa');if(ok){pts(t,1);inc(K,'xpm');ti(t,'xpm')}log('Extra point '+(ok?'GOOD':'no good'))}};
+ const settle=(y)=>{
+  yd-=y;dist-=y;if(yd<=0)return 'td';if(dist<=0){down=1;dist=Math.min(10,yd);ti(off,'fd');return 'fd'}down++;return down>4?'dt':'';};
+ const tackler=(d,y)=>{const pool=[...d.P.DL.map(p=>[p,p.r.tack*(y>8?.5:1)]),...d.P.LB.map(p=>[p,p.r.tack*1.6*(y>12?.8:1)]),...d.P.S.map(p=>[p,p.r.tack*(y>8?1.8:1)]),...d.P.CB.map(p=>[p,p.r.tack*(y>8?1.2:.7)])];
+  const tot=pool.reduce((s,x)=>s+x[1]**2,0);let u=rnd()*tot;for(const[p,w]of pool){u-=w*w;if(u<=0)return p}return pool[0][0]};
+ const tk=(d,y)=>{const a=tackler(d,y);inc(a,'tkl');if(y<0)inc(a,'tfl');if(rnd()<.3){const b=tackler(d,y);if(b!==a)inc(b,'tkl')}return a};
+ const turnover=(why)=>{ti(off,'to');keyp(ck()+' '+why)};
+ const snap=()=>{
+  const o=T[off],d=T[1-off],qb=o.P.QB[0],lead=g.sc[off]-g.sc[1-off],late=(qtr==2||qtr==4)&&clock<=120;
+  rzCheck();
+  if(down==4){const fgD=yd+17,K=o.P.K[0],tr=lead<0;let go=false,fg=false;
+   if(qtr>=4&&clock<300&&tr&&(lead<-3||fgD>55)){go=dist<=10&&!(yd<=35&&lead>=-3)||yd<=3;fg=!go&&fgD<=55}
+   else if(fgD<=Math.min(58,48+K.r.pow/10)){fg=true;if(dist<=2&&yd<=4&&o.sch.aggr>.5&&rnd()<o.sch.aggr-.2){go=true;fg=false}else if(dist<=1&&yd<=35&&rnd()<o.sch.aggr*.35){go=true;fg=false}}
+   else{if(dist<=1&&yd<=62&&rnd()<o.sch.aggr*.7)go=true;else if(dist<=3&&yd<=50&&rnd()<o.sch.aggr*.3)go=true}
+   if(fg){const dd=fgD;let p=dd<=30?.97:.97-(dd-30)*(dd>46?.021:.012);p=cl(p+.05+z(K.r.acc)*.012+z(K.r.cons)*.008+z(K.r.pow)*(dd>45?.015:0),.1,.99);inc(K,'fga');ti(off,'fga');
+    if(rnd()<.012){log(ck()+' '+nm()+' FG attempt from '+dd+' BLOCKED');elapse(6,1);poss(1-off,yd,'Blocked FG','Turnover');return}
+    if(rnd()<p){inc(K,'fgm');ti(off,'fgm');mx(K,'fgl',dd);pts(off,3);log(ck()+' '+K.n+' '+dd+' yd FIELD GOAL is GOOD');keyp(ck()+' '+nm()+' '+K.n+' '+dd+' yd field goal');elapse(6,1);const tt=off;endDr('Field Goal');off=1-tt;kickoff(off,'Kickoff');return}
+    log(ck()+' '+K.n+' '+dd+' yd field goal is NO GOOD');elapse(6,1);poss(1-off,yd+(dd>45?0:7)>99?80:Math.max(yd,20)*1,'Missed FG','Turnover');return}
+   if(!go){const P=o.P.P[0],gross=cl(Math.round(44+z(P.r.pow)*2.5+z(P.r.acc)*1+gs()*6),25,70),L=(100-yd)+gross;inc(P,'pnt');ti(off,'pnt');inc(P,'pty',gross);elapse(12,0);
+    let ny,txt;if(L>=100){ny=80;txt='touchback'}else{const ret=Math.min(L-1,Math.round(expo(7)));ny=L-ret;txt=ret?'returned '+ret:'fair catch'}
+    log(ck()+' '+nm()+' '+P.n+' punts '+gross+' yds, '+txt);poss(1-off,ny,'Punt','Punt');return}
+   ti(off,'f4a')}
+  if(rnd()<.07){const u=rnd();let t,y,af=false,side=0;
+   if(u<.4){t='Offensive holding';y=-10;side=0}else if(u<.65){t='False start';y=-5}else if(u<.8){t='Defensive offside';y=5;side=1}else if(u<.9){t='Defensive holding';y=5;af=true;side=1}else{t='Defensive pass interference';y=Math.round(expo(9))+3;af=true;side=1}
+   const pt=side?1-off:off;ti(pt,'pen');ti(pt,'peny',Math.abs(y));
+   if(side){y=Math.min(y,yd-1);yd-=y;dist-=y;if(af||dist<=0){down=1;dist=Math.min(10,yd);ti(off,'fd')}}else{yd-=y;dist-=y;yd=Math.min(yd,99)}
+   log(ck()+' '+g.t[pt].split(' ').pop()+' '+t+', '+Math.abs(y)+' yds');elapse(8,1);return}
+  const wr=o.P.WR,te=o.P.TE,rb=o.P.RB[rnd()<.22?1:0],cb=d.P.CB,s=d.P.S,lb=d.P.LB,dl=d.P.DL,ol=o.P.OL;
+  let pp=o.sch.pass+(down>=3?(dist>=7?.32:dist>=4?.16:-.08):down==2?(dist>=8?.10:dist<=3?-.12:0):0);
+  if(qtr>=3&&lead<0)pp+=.22*cl(-lead/14,0,1)+(qtr==4&&clock<300?.1:0);if(qtr==4&&lead>=8)pp-=.25*cl(lead/16,0,1);
+  if(late&&lead<=0)pp+=.2;if(yd<=2)pp-=.3;else if(yd<=5)pp-=.12;
+  pp+=.02*(av(wr.map(recAb))-av(cb.map(x=>x.r.man)))/10+.015*z(qb.r.acc)-.015*(z(av(ol.map(x=>x.r.rblk)))-z(av(dl.map(x=>x.r.rdef))));
+  pp=cl(pp,.12,.92);
+  const blz=cl(d.sch.blitz+(down>=3&&dist>=6?.1:0)-(yd<=5?.1:0)+(late&&lead>0?-.06:0),.02,.6),man=rnd()<d.sch.man;
+  const dtxt=nm()+' '+down+'&'+dist+' at '+posTxt(yd);
+  if(rnd()<pp){
+   ti(off,'pa0');const nb=rnd()<blz?(rnd()<.35?2:1):0,rush=[...dl,...lb.slice(0,nb)];
+   const pw=rush.map((r,i)=>{const b=i<5?ol[i%5]:rb;const rr=r.r.rush??r.r.blitz,br=b.r.pblk*.7+b.r.foot*.15+b.r.str*.15;return sg(1.1*(z(rr)-z(br))-2.35-.25*(z(qb.r.pocket)+z(qb.r.pres)+z(qb.r.aware))/3*1.0)});
+   const press=rnd()<1-pw.reduce((a,x)=>a*(1-x),1),sum=pw.reduce((a,b)=>a+b,0);
+   let u=rnd()*sum,ri=0;for(;ri<pw.length-1;ri++){u-=pw[ri];if(u<=0)break}const rusher=rush[ri];
+   const hurry=late&&lead<0?-4:0;
+   if(press&&rnd()<cl(.15-.04*z(qb.r.mob)-.05*z(qb.r.pocket)-.03*z(qb.r.aware)+.02*nb,.05,.4)){
+    const sy=Math.round(Math.min(Math.max(3,5+gs()*2.5),99-yd+0));inc(qb,'sk');inc(rusher,'sack');inc(rusher,'tkl');inc(rusher,'tfl');ti(off,'sk');ti(off,'sky',sy);ti(off,'pl0');
+    yd+=sy;dist+=sy;down++;log(ck()+' '+dtxt+' | '+qb.n+' sacked by '+rusher.n+' for -'+sy);
+    if(rnd()<.12){elapse(36+hurry,0);if(rnd()<.55){ti(off,'fum');inc(qb,'fum');inc(rusher,'ff');inc(d.P.DL[0],'fr');log(' FUMBLE lost, recovered by defense');keyp(ck()+' '+nm()+' fumble on sack');turnover();poss(1-off,yd,'Fumble','Turnover');return}}else elapse(36+hurry,0);
+    if(down>4){log('Turnover on downs');ti(off,'f4a0');poss(1-off,yd,'Downs','Turnover')}return}
+   if(rnd()<.045+.03*z(qb.r.mob)*.5&&press){const y=Math.round(expo(5.5)*(1+.1*z(qb.r.mob)));ti(off,'pl0');inc(qb,'ra');inc(qb,'ry',y);mx(qb,'rl',y);ti(off,'ra');ti(off,'ry',y);ti(off,'ry0',y);
+    const tkr=tk(d,y);log(ck()+' '+dtxt+' | '+qb.n+' scrambles for '+y+' yds ('+tkr.n+')');const r=settle(y);elapse(rnd()<.3?10:36+hurry,rnd()<.3);return fin(r,y,qb,'run')}
+   const rc=[wr[0],wr[1],te[0],te[1],rb],bw=[.30,.25,.17,.09,.19];
+   let tw=rc.map((r,i)=>bw[i]*(1+.4*z(recAb(r))));let t2=tw.reduce((a,b)=>a+b),u2=rnd()*t2,ti2=0;for(;ti2<4;ti2++){u2-=tw[ti2];if(u2<=0)break}
+   const rec=rc[ti2];const df=ti2<2?cb[ti2]:ti2==4?lb[2]:ti2==2?s[0]:lb[1];
+   const cv=man?df.r.man:df.r.zone,cvs=(cv*.6+df.r.spd*.2+df.r.react*.2),edge=(recAb(rec)-cvs)/10*(man?1:.8);
+   let dp=rnd();const dep=ti2==4?0:ti2>=2?(dp<.6?0:dp<.93?1:2):(dp<.4?0:dp<.75?1:2);
+   const qz=z(av([qb.r.acc,dep==2?qb.r.deep:dep==1?qb.r.med:qb.r.short]));
+   let cp=[.78,.62,.42][dep]+.04*qz+.055*edge+.015*z(rec.r.hands??rec.r.rec)-(press?.14:0)+.012*z(qb.r.aware)-.02*z(df.r.ball)+.30;
+   const ip=cl(.019+.012*(-z(qb.r.dec)*.6-qz*.4)+(press?.022:0)+.008*z(df.r.ball)+(dep==2?.012:0)-.004,.004,.1);
+   ti(off,'pl0');inc(qb,'pa');ti(off,'pa');inc(rec,'tgt');
+   if(rnd()<ip){inc(qb,'int');ti(off,'int');inc(df,'dint');const a=Math.round([6,13,27][dep]+gs()*3),spot=yd-a,rr=Math.round(expo(11)),ny=100-spot-rr;let r=ck()+' '+dtxt+' | '+qb.n+' pass intended for '+rec.n+' INTERCEPTED by '+df.n+' ('+rr+' ret)';log(r);keyp(r);elapse(10,1);
+    if(ny<=0){inc(df,'dtd');inc(df,'intyds',100-spot);const tt=1-off;endDr('Interception');off=tt;tdScore(off,g.t[off].split(' ').pop()+' '+df.n+' INT return TD');kickoff(1-off,'Kickoff');return}
+    ti(off,'to');poss(1-off,ny,'Interception','Turnover');return}
+   if(rnd()<cp){
+    let air=[Math.max(-1,3+gs()*2.5),12+gs()*3,27+gs()*8][dep];const yac=expo([3.2,3,1.8][dep]*(1+.12*(z(rec.r.elus??rec.r.sep)+(ti2==4?z(rec.r.elus):0))-.1*z(df.r.tack)))*(1+.08*edge);let y=Math.round(Math.max(-2,air+yac));y=Math.min(y,yd);
+    const td=y>=yd;inc(qb,'pc');inc(qb,'py',y);inc(rec,'rec');inc(rec,'rcy',y);mx(qb,'pl',y);mx(rec,'rcl',y);ti(off,'pc');ti(off,'py',y);ti(off,'pl0');
+    let tkr=null;if(!td)tkr=tk(d,y);else{inc(qb,'ptd');inc(rec,'rctd');ti(off,'ptd')}
+    let txt=ck()+' '+dtxt+' | '+qb.n+' complete to '+rec.n+' for '+y+' yds'+(tkr?' ('+tkr.n+')':'')+(td?' TOUCHDOWN':'');log(txt);if(y>=25&&!td)keyp(txt);
+    if(rnd()<.006){ti(off,'fum');inc(rec,'fum');if(rnd()<.5){inc(tkr||df,'ff');inc(df,'fr');log(' Fumble lost');keyp(ck()+' '+nm()+' fumble lost by '+rec.n);elapse(8,1);ti(off,'to');poss(1-off,yd-y,'Fumble','Turnover');return}}
+    const r=settle(y);elapse(rnd()<.14||td?8:36+hurry+(late&&lead<0?-8:0),rnd()<.14);return fin(r,y,rec,'rec',td)}
+   inc(rec,'tgt0');let t3=ck()+' '+dtxt+' | '+qb.n+' pass incomplete to '+rec.n;if(press)t3+=' (pressure: '+rusher.n+')';if(rnd()<.3){inc(df,'pd');t3+=' broken up by '+df.n}log(t3);elapse(7,1);ti(off,"pl0");
+   down++;if(down>4){ti(off,'f4a0');log('Turnover on downs');poss(1-off,yd,'Downs','Turnover')}return}
+  ti(off,'pl0');ti(off,'ra');const dlz=z(av(dl.map(x=>x.r.rdef*.5+x.r.shed*.3+x.r.str*.2))),lbz=z(av(lb.map(x=>x.r.rdef*.55+x.r.purs*.25+x.r.aware*.2))),olz=z(av(ol.map(x=>x.r.rblk*.55+x.r.str*.2+x.r.foot*.1+x.r.intr*.15))),
+   gap=z(ol[Math.floor(rnd()*5)].r.rblk)-z(dl[Math.floor(rnd()*4)].r.rdef),R=rb.r,rbq=z(R.vis*.25+R.elus*.2+R.spd*.15+R.pow*.15+R.acc*.1+R.bal*.1+R.brk*.05),
+   edgeR=.5*rbq+.5*(olz-.65*dlz-.35*lbz)+.2*gap+.1*z(te[0].r.blk)-(yd<=3?.15:0),lossP=cl(.10-.035*edgeR,.03,.22),expP=cl(.055+.02*edgeR+.012*z(R.spd),.01,.14);
+  let y,u=rnd();if(u<lossP)y=-Math.ceil(expo(1.5));else if(u<lossP+expP)y=10+Math.round(expo(8+2*z(R.spd)));else y=Math.floor(expo(4.45+.4*edgeR));y=Math.min(y,yd);
+  const td=y>=yd;inc(rb,'ra');inc(rb,'ry',y);mx(rb,'rl',y);ti(off,'ra0');ti(off,'ry',y);let tkr=null;if(td){inc(rb,'rtd');ti(off,'rtd')}else tkr=tk(d,y);
+  let txt=ck()+' '+dtxt+' | '+rb.n+' rush for '+y+' yds'+(tkr?' ('+tkr.n+')':'')+(td?' TOUCHDOWN':'');log(txt);if(y>=20&&!td)keyp(txt);
+  if(rnd()<cl(.011-.003*z(R.secure),.003,.03)){ti(off,'fum');inc(rb,'fum');if(rnd()<.5){const f=tkr||dl[0];inc(f,'ff');inc(d.P.LB[0],'fr');log(' FUMBLE by '+rb.n+', recovered by defense');keyp(ck()+' '+nm()+' fumble lost by '+rb.n);elapse(8,1);ti(off,'to');poss(1-off,yd-y,'Fumble','Turnover');return}}
+  const r=settle(y);elapse(rnd()<.08?8:40,rnd()<.08);return fin(r,y,rb,'run',td)};
+ const fin=(r,y,p,kind,td)=>{
+  if(dr){dr.y+=y}ti(off,'yds',y);
+  if(r=='td'||td){tdScore(off,nm()+' '+p.n+' '+(kind=='rec'?'pass':'run')+' TD ('+y+' yds)');const t=off;endDr('Touchdown');off=1-t;kickoff(off,'Kickoff');return}
+  if(r=='dt'){ti(off,'f4a0');log('Turnover on downs');poss(1-off,yd,'Downs','Turnover')}};
+ newDr('Kickoff');
+ let guard=0;
+ while(guard++<2000){
+  if(clock<=0){
+   if(qtr==2){endDr('End of Half');off=1-r0;qtr=3;clock=900;kickoff(off,'Kickoff');g.to=[3,3];continue}
+   if(qtr==4||qtr>=5){if(g.sc[0]!=g.sc[1]||qtr>=5)break;ot=1;endDr('End of Reg.');qtr=5;clock=600;off=rnd()<.5?0:1;kickoff(off,'Kickoff');g.to=[2,2];g.otp=0;continue}
+   endDr(null);qtr++;clock=900;if(!dr)newDr('Continues');continue}
+  const o0=off,d0=down,sc0=g.sc[0]+g.sc[1];snap();
+  if(d0==3){ti(o0,'t3a');if(off==o0&&down==1&&dist>0&&g.sc[o0]==g.sc[o0])ti(o0,'t3c')}
+  if(d0==4&&g.ts[o0].f4a>(g.ts[o0].f4a_seen||0)){g.ts[o0].f4a_seen=g.ts[o0].f4a;if(off==o0&&down==1)ti(o0,'f4c')}
+  if(qtr>=5&&(g.sc[0]+g.sc[1]!=sc0)&&(off!=o0||true)){
+   if(g.sc[0]!=g.sc[1]&&(g.otp>=1||g.sc[o0]-g.sc[1-o0]>=6)){break}}
+  if(qtr>=5&&off!=o0){g.otp=(g.otp||0)+1;if(g.otp>=2&&g.sc[0]!=g.sc[1])break;if(g.otp>=2&&clock<=0)break}
+ }
+ if(dr)endDr('End of Game');
+ g.win=g.sc[0]>g.sc[1]?0:g.sc[1]>g.sc[0]?1:-1;
+ let best=null,bs=-1;for(const id in g.ps){const p=g.ps[id];const sc2=(p.py||0)*.04+(p.ptd||0)*5-(p.int||0)*4+(p.ry||0)*.1+(p.rtd||0)*6+(p.rcy||0)*.1+(p.rctd||0)*6+(p.sack||0)*5+(p.dint||0)*6+(p.tkl||0)*.5+(p.fgm||0)*2+(p.dtd||0)*6+(p.ff||0)*3;if(g.win>=0&&p.t!=g.id[g.win])continue;if(sc2>bs){bs=sc2;best=p}}g.pog=best;
+ g.recap=recap(g);return g}
+function recap(g){const w=g.win,L=1-w;if(w<0)return `${g.t[0]} and ${g.t[1]} played to a ${g.sc[0]}-${g.sc[1]} tie.`;
+ const tp=g.ts[w],lines=[`${g.t[w]} beat ${g.t[L]} ${g.sc[w]}-${g.sc[L]}.`];
+ const p=g.pog;if(p){const b=[];if(p.pa)b.push(`${p.pc||0}/${p.pa} for ${p.py||0} yards, ${p.ptd||0} TD, ${p.int||0} INT`);if(p.ra>=5&&p.pos!='QB')b.push(`${p.ra} carries for ${p.ry||0} yards${p.rtd?' and '+p.rtd+' TD':''}`);if(p.rec)b.push(`${p.rec} catches for ${p.rcy||0} yards${p.rctd?' and '+p.rctd+' TD':''}`);if(p.sack)b.push(`${p.sack} sack(s)`);if(p.dint)b.push(`${p.dint} INT`);if(p.fgm)b.push(`${p.fgm} FG`);lines.push(`Player of the game: ${p.n} (${p.pos}) - ${b.join(', ')||'stout all-around play'}.`)}
+ const yw=(tp.yds||0),yl=(g.ts[L].yds||0);lines.push(`${g.t[w]} finished with ${yw} total yards to ${yl}, and the turnover battle was ${tp.to||0} to ${g.ts[L].to||0} (${g.t[w]} giving it away first).`);
+ if(g.key.length)lines.push('Key moment: '+g.key.find(k=>/TD|touchdown|INT|fumble/i.test(k.txt)||1).txt+'.');return lines.join(' ')}
+
+const LG={"West Coast League":["San Jose Valley AFC","Tijuana Aguilas","San Francisco Rush","Oakland Town FC","Southern Cal Empire","Los Angeles Stars","San Diego Sailors","Las Vegas Chips","Hawaii Wave","Sacramento Grizzlies","Phoenix Hawks","Los Angeles Rancheros"],
+"Rocky Mountain FL":["Calgary Scots","Montana Mountain Wolves","Boise Lumberjacks","Wyoming Bisons","North Dakota Herd","South Dakota Rams","Utah Saints","Denver Senators","Winnipeg Cougars","Seattle Swordfish","Portland Lions","Vancouver 1862 AFC"],
+"Frontier FL":["El Paso Vaqueros","Austin Governors","Dallas Coyotes","Texas Republic FC","San Antonio Defense","OKC Thorpes","Arkansas Grazers","Tulsa Roughnecks","Arlington Rigs","CF Ciudad de Mexico","Wichita Buffalos","New Mexico Whiptails","Kansas City Frontier"],
+"Great Lakes FL":["Minneapolis Millers","Milwaukee Blackhats","Chicago Yardmen","Chicago Men's AFC","Detroit Motor FC","Indianapolis Speed","Iowa Jacks","St. Louis Giants","Omaha Tillers","Cleveland Iron","Columbus Bills","St. Louis Browns"],
+"Mid-Atlantic FL":["Baltimore Boatmen","Washington Representatives","Delaware 87ers","Virginia Blue Jackets","Philadelphia Pennies","West Virginia Pittmen","Louisville Champions","Pittsburgh Alles","New Jersey Dutchmen","Cincinnati Crowns","Raleigh Mustangs"],
+"New England FL":["Connecticut Robins","Boston Boxers","New Hampshire United","Rhode Island Fleet","Buffalo Chargers","Manhattan Elite","New York Hudson","Montreal Resistance","Maine Bucks","Toronto 1861","Vermont Morgans"],
+"Southern FL":["Miami Jules","Orlando Orange","Tampa Bay Twisters","Jacksonville Cowboys","Atlanta Locomotives","Carolina SwampFoxes","Charlotte Militia","Birmingham Arsenal","Mississippi Magnolia","New Orleans Crescents","Nashville Screaming Eagles","Memphis Mules"]};
+
+const TEAMS=[],BY={};let ti=0;
+for(const l in LG)for(const n of LG[l]){const t=mkTeam('t'+ti++,n,l);TEAMS.push(t);BY[t.id]=t}
+
+function sched(){const S=[];for(const l in LG){const ids=TEAMS.filter(t=>t.lg==l).map(t=>t.id);if(ids.length%2)ids.push(null);const n=ids.length;let a=ids.slice();for(let w=0;w<n-1;w++){for(let i=0;i<n/2;i++){const x=a[i],y=a[n-1-i];if(x&&y)S.push({w:w+1,h:(w+i)%2?x:y,a:(w+i)%2?y:x,lg:l})}a=[a[0],a[n-1],...a.slice(1,n-1)]}}return S.map((g,i)=>({...g,id:i,seed:1000+i*7919}))}
+const SCH=sched(),MAXW=Math.max(...SCH.map(g=>g.w));
+let played={};
+let playoff=null; // { field: [{teamId,seed,label}], rounds: [ [ {h,a,game,winnerId} ] ], championId: null }
+
+try{const s=JSON.parse(localStorage.getItem('uafl_played')||'{}');for(const id in s)played[id]=simGame(BY[SCH[id].h],BY[SCH[id].a],SCH[id].seed)}catch(e){}
+const save=()=>{try{const o={};for(const id in played)o[id]=1;localStorage.setItem('uafl_played',JSON.stringify(o))}catch(e){}};
+
+let wk=1,tab='sched',cat='py',posF='',tmF='',view=null;
+const $=s=>document.getElementById(s),sn=n=>n.length>24?n.split(' ').slice(-2).join(' '):n;
+const ovrBadge=q=>`<span class="ovr-badge ${q>=74?'ovr-hi':q>=70?'ovr-mid':'ovr-lo'}">${q}</span>`;
+
+function simOne(id){if(played[id])return;const g=SCH[id];played[id]=simGame(BY[g.h],BY[g.a],g.seed)}
+function simWeek(){SCH.filter(g=>g.w==wk).forEach(g=>simOne(g.id));save();render()}
+function simAll(){SCH.filter(g=>g.w>=wk).forEach(g=>simOne(g.id));save();render()}
+function reset(){if(confirm('Reset regular season and playoffs?')){played={};playoff=null;save();wk=1;view=null;render()}}
+
+function standings(){
+  const r={};TEAMS.forEach(t=>r[t.id]={t,w:0,l:0,tie:0,pf:0,pa:0});
+  for(const id in played){
+    const g=played[id],G=SCH[id],h=r[G.h],a=r[G.a];
+    h.pf+=g.sc[0];h.pa+=g.sc[1];a.pf+=g.sc[1];a.pa+=g.sc[0];
+    if(g.win==0){h.w++;a.l++}else if(g.win==1){a.w++;h.l++}else{h.tie++;a.tie++}
+  }
+  return r;
+}
+
+/* 16-Team Playoff Field & Advancing Bracket Engine */
+function buildPlayoffField(){
+  const st=standings();
+  const winPct=x=>(x.w+x.tie*.5)/Math.max(1,x.w+x.l+x.tie);
+  const diff=x=>x.pf-x.pa;
+  const champs=[];
+  const champIds=new Set();
+  for(const l in LG){
+    const sorted=Object.values(st).filter(x=>x.t.lg===l).sort((a,b)=>winPct(b)-winPct(a)||diff(b)-diff(a)||b.t.q-a.t.q);
+    if(sorted[0]){champs.push(sorted[0]);champIds.add(sorted[0].t.id)}
+  }
+  champs.sort((a,b)=>winPct(b)-winPct(a)||diff(b)-diff(a)||b.t.q-a.t.q);
+  const wildcards=Object.values(st).filter(x=>!champIds.has(x.t.id)).sort((a,b)=>winPct(b)-winPct(a)||diff(b)-diff(a)||b.t.q-a.t.q).slice(0,9);
+  const seeded=[...champs.map((x,i)=>({teamId:x.t.id,seed:i+1,label:'Champ'})),...wildcards.map((x,i)=>({teamId:x.t.id,seed:i+8,label:'At-Large'}))];
+  return seeded.slice(0,16);
+}
+
+function ensurePlayoff(){
+  const field=buildPlayoffField();
+  if(!playoff || playoff.field.map(x=>x.teamId).join(',')!==field.map(x=>x.teamId).join(',')){
+    playoff={field,rounds:[],championId:null};
+  }
+  return playoff;
+}
+
+function simPlayoffRound(){
+  const po=ensurePlayoff();
+  if(po.championId)return;
+  const pairs=[[0,15],[7,8],[3,12],[4,11],[1,14],[6,9],[2,13],[5,10]];
+  let entrants;
+  if(po.rounds.length===0){
+    entrants=pairs.map(([aIdx,bIdx])=>[po.field[aIdx].teamId,po.field[bIdx].teamId]);
+  } else {
+    const prev=po.rounds[po.rounds.length-1];
+    const winners=prev.map(m=>m.winnerId);
+    if(winners.length<=1){po.championId=winners[0]||null;render();return}
+    entrants=[];
+    for(let i=0;i<winners.length;i+=2)entrants.push([winners[i],winners[i+1]]);
+  }
+  const rNum=po.rounds.length+1;
+  const roundGames=entrants.map(([hId,aId],idx)=>{
+    let g=simGame(BY[hId],BY[aId],900000+rNum*1000+idx*73);
+    if(g.win<0)g=simGame(BY[hId],BY[aId],900000+rNum*1000+idx*73+1);
+    const winnerId=g.win===0?hId:aId;
+    return {h:hId,a:aId,game:g,winnerId};
+  });
+  po.rounds.push(roundGames);
+  if(roundGames.length===1)po.championId=roundGames[0].winnerId;
+  render();
+}
+
+function simAllPlayoffRounds(){
+  ensurePlayoff();
+  let guard=0;
+  while(!playoff.championId && guard++<6)simPlayoffRound();
+  render();
+}
+
+function playoffHTML(){
+  const seasonGames=Object.keys(played).length;
+  if(seasonGames<SCH.length){
+    return `<div class="panel"><p class="m" style="margin:0">Complete all ${SCH.length} regular-season games (${seasonGames}/${SCH.length} played) to lock in the 16-team UAFL Championship bracket. You can use <b>Sim rest of season</b> on the Schedule tab to jump straight here.</p></div>`;
+  }
+  const po=ensurePlayoff();
+  const seedMap=Object.fromEntries(po.field.map(x=>[x.teamId,x.seed]));
+  const pairs=[[0,15],[7,8],[3,12],[4,11],[1,14],[6,9],[2,13],[5,10]];
+  const roundNames=['Round of 16','Quarterfinals','Semifinals','UAFL Championship'];
+
+  let h=`<div class="row">
+    <button class="pri" onclick="simPlayoffRound()" ${po.championId?'disabled':''}>${po.rounds.length===0?'Simulate Round of 16':po.championId?'Bracket Complete':'Simulate Next Round'}</button>
+    <button onclick="simAllPlayoffRounds()" ${po.championId?'disabled':''}>Sim Remaining Rounds</button>
+    <button onclick="playoff={field:buildPlayoffField(),rounds:[],championId:null};render()">Reset Bracket</button>
+  </div>`;
+
+  if(po.championId){
+    h+=`<div class="champ-banner"><div class="m" style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)">UAFL World Champion</div><h2 style="font-size:28px;color:#fff">🏆 #${seedMap[po.championId]} ${BY[po.championId].name}</h2></div>`;
+  }
+
+  h+=`<div class="bracket-wrap"><div class="bracket">`;
+  for(let r=0;r<4;r++){
+    h+=`<div class="bracket-round"><h3>${roundNames[r]}</h3>`;
+    const playedRound=po.rounds[r];
+    if(playedRound){
+      playedRound.forEach((m,j)=>{
+        const hWin=m.winnerId===m.h, aWin=m.winnerId===m.a;
+        h+=`<div class="bracket-game">
+          <div class="game-label"><span>Game ${j+1}</span><span>FINAL</span></div>
+          <div class="bracket-team${hWin?' win':''}"><span><span class="m mono">#${seedMap[m.h]}</span> ${sn(BY[m.h].name)}</span><b class="mono">${m.game.sc[0]}</b></div>
+          <div class="bracket-team${aWin?' win':''}"><span><span class="m mono">#${seedMap[m.a]}</span> ${sn(BY[m.a].name)}</span><b class="mono">${m.game.sc[1]}</b></div>
+        </div>`;
+      });
+    } else if(r===0){
+      pairs.forEach(([aIdx,bIdx],j)=>{
+        const A=po.field[aIdx],B=po.field[bIdx];
+        h+=`<div class="bracket-game">
+          <div class="game-label"><span>Matchup ${j+1}</span><span>R16</span></div>
+          <div class="bracket-team"><span><span class="m mono">#${A.seed}</span> ${sn(BY[A.teamId].name)}</span><span class="m mono">—</span></div>
+          <div class="bracket-team"><span><span class="m mono">#${B.seed}</span> ${sn(BY[B.teamId].name)}</span><span class="m mono">—</span></div>
+        </div>`;
+      });
+    } else if(po.rounds[r-1] && po.rounds[r-1].length>1){
+      // Winners from the previous round advance immediately into the next round's slots
+      const prevWinners=po.rounds[r-1].map(m=>m.winnerId);
+      for(let j=0;j<prevWinners.length;j+=2){
+        const w1=prevWinners[j], w2=prevWinners[j+1];
+        h+=`<div class="bracket-game">
+          <div class="game-label"><span>Matchup ${j/2+1}</span><span style="color:var(--ac)">ADVANCING</span></div>
+          <div class="bracket-team"><span>${w1?`<span class="m mono">#${seedMap[w1]}</span> <b>${sn(BY[w1].name)}</b>`:'<span class="m">TBD</span>'}</span><span class="m mono">—</span></div>
+          <div class="bracket-team"><span>${w2?`<span class="m mono">#${seedMap[w2]}</span> <b>${sn(BY[w2].name)}</b>`:'<span class="m">TBD</span>'}</span><span class="m mono">—</span></div>
+        </div>`;
+      }
+    } else {
+      const count=[8,4,2,1][r];
+      for(let j=0;j<count;j++){
+        h+=`<div class="bracket-game">
+          <div class="game-label"><span>Game ${j+1}</span><span>TBD</span></div>
+          <div class="bracket-team"><span class="m">TBD</span><span class="m mono">—</span></div>
+          <div class="bracket-team"><span class="m">TBD</span><span class="m mono">—</span></div>
+        </div>`;
+      }
+    }
+    h+=`</div>`;
+  }
+  h+=`</div></div>`;
+
+  if(po.rounds.length){
+    h+=`<h3>Playoff Box Scores</h3><div class="games-grid">`;
+    po.rounds.forEach((rg,ri)=>{
+      rg.forEach((m,gi)=>{
+        const key=`po_${ri}_${gi}`;
+        window.__PO_GAMES=window.__PO_GAMES||{};
+        window.__PO_GAMES[key]={g:m.game,meta:`${roundNames[ri]} · Game ${gi+1}`};
+        h+=`<div class="card clickable" onclick="view='${key}';render()">
+          <div><b>${sn(BY[m.a].name)}</b> <span class="mono">${m.game.sc[1]}</span><br><b>${sn(BY[m.h].name)}</b> <span class="mono">${m.game.sc[0]}</span><br><small>${roundNames[ri]} · Final</small></div>
+          <span class="m" style="font-size:12px">Box &rarr;</span>
+        </div>`;
+      });
+    });
+    h+=`</div>`;
+  }
+  return h;
+}
+
+function sums(){
+  const P={},T={};
+  for(const id in played){
+    const g=played[id],G=SCH[id];
+    for(const k in g.ps){const s=g.ps[k],p=P[k]||(P[k]={id:k,n:s.n,pos:s.pos,t:s.t,gp:0});p.gp++;for(const f in s)if(typeof s[f]=='number'){if(f=='rl'||f=='pl'||f=='rcl'||f=='fgl')p[f]=Math.max(p[f]||0,s[f]);else p[f]=(p[f]||0)+s[f]}}
+    [0,1].forEach(i=>{const t=G[i?'a':'h'],s=g.ts[i],o=g.ts[1-i],x=T[t]||(T[t]={gp:0});x.gp++;x.pf=(x.pf||0)+g.sc[i];x.pa=(x.pa||0)+g.sc[1-i];for(const f of['yds','py','ry','to','sk','t3a','t3c','top','rzt','td','pl0','int'])x[f]=(x[f]||0)+(s[f]||0);x.toA=(x.toA||0)+(o.to||0)})
+  }
+  return{P,T}
+}
+const CATS={py:['Pass Yds','py'],ptd:['Pass TD','ptd'],int:['INT thrown','int'],sk:['Sacks taken','sk'],ry:['Rush Yds','ry'],rtd:['Rush TD','rtd'],ra:['Carries','ra'],rec:['Receptions','rec'],rcy:['Rec Yds','rcy'],rctd:['Rec TD','rctd'],tgt:['Targets','tgt'],tkl:['Tackles','tkl'],sack:['Sacks','sack'],dint:['Interceptions','dint'],ff:['Forced Fum','ff'],pd:['Pass Def','pd'],tfl:['TFL','tfl'],fgm:['FG Made','fgm']};
+const f1=(x,d=1)=>(+x).toFixed(d);
+
+function leadersHTML(){
+  const{P,T}=sums();
+  const arr=Object.values(P).filter(p=>p[cat]&&(!posF||p.pos==posF)&&(!tmF||p.t==tmF)).sort((a,b)=>b[cat]-a[cat]).slice(0,25);
+  const opt=(o,v)=>Object.entries(o).map(([k,x])=>`<option value="${k}" ${k==v?'selected':''}>${Array.isArray(x)?x[0]:x}</option>`).join('');
+  let h=`<div class="row"><select onchange="cat=this.value;render()">${opt(CATS,cat)}</select><select onchange="posF=this.value;render()"><option value="">All pos</option>${['QB','RB','WR','TE','OL','DL','LB','CB','S','K'].map(p=>`<option ${p==posF?'selected':''}>${p}</option>`).join('')}</select><select onchange="tmF=this.value;render()"><option value="">All teams</option>${TEAMS.map(t=>`<option value=${t.id} ${t.id==tmF?'selected':''}>${t.name}</option>`).join('')}</select></div>`;
+  h+='<div class="sc"><table><tr><th>#<th>Player<th>Pos<th>Team<th>GP<th>'+CATS[cat][0]+'</tr>'+arr.map((p,i)=>`<tr><td class="mono">${i+1}<td><b>${p.n}</b><td>${p.pos}<td>${sn(BY[p.t].name)}<td class="mono">${p.gp}<td class="mono"><b>${p[cat]}</b></tr>`).join('')+'</table></div>';
+  if(!arr.length)h+='<p class="m">No stats yet - simulate a week or game.</p>';
+  const tr=Object.entries(T).map(([id,x])=>({n:BY[id].name,...x}));
+  h+='<h3>Team Leaders</h3><div class="sc"><table><tr><th>Team<th>GP<th>PF<th>PA<th>Yds/g<th>Pass/g<th>Rush/g<th>TO Diff<th>3D%<th>Sacks<th>RZ TD%<th>TOP</tr>'+tr.sort((a,b)=>b.pf-a.pf).slice(0,20).map(x=>`<tr><td><b>${sn(x.n)}</b><td class="mono">${x.gp}<td class="mono">${x.pf}<td class="mono">${x.pa}<td class="mono">${f1(x.yds/x.gp,0)}<td class="mono">${f1(x.py/x.gp,0)}<td class="mono">${f1(x.ry/x.gp,0)}<td class="mono">${x.toA-x.to}<td class="mono">${x.t3a?f1(x.t3c/x.t3a*100,0):0}%<td class="mono">${x.sk}<td class="mono">${x.rzt?f1(x.td/x.rzt*100,0):0}%<td class="mono">${Math.floor(x.top/x.gp/60)}:${String(Math.round(x.top/x.gp%60)).padStart(2,'0')}</tr>`).join('')+'</table></div>';
+  return h;
+}
+
+function box(id){
+  let g, title, sub;
+  if(typeof id==='string' && id.startsWith('po_') && window.__PO_GAMES?.[id]){
+    const item=window.__PO_GAMES[id];
+    g=item.g;
+    title=`${g.t[0]} ${g.sc[0]} - ${g.sc[1]} ${g.t[1]}`;
+    sub=item.meta;
+  } else {
+    g=played[id];const G=SCH[id];
+    title=`${BY[G.h].name} ${g.sc[0]} - ${g.sc[1]} ${BY[G.a].name}`;
+    sub=`Week ${G.w} · ${G.lg}`;
+  }
+  const n=[g.t[0],g.t[1]],S=i=>g.ts[i];
+  const st=(l,f)=>`<tr><td>${l}<td class="mono">${f(0)}<td class="mono">${f(1)}</tr>`;
+  let h=`<div class="row"><button onclick="view=null;render()">&larr; Back</button></div><div class="panel"><h2>${title}</h2><p class="m" style="margin:0 0 10px">${sub}</p>`;
+  h+=`<div class="sc"><table><tr><th><th>1<th>2<th>3<th>4${g.q[0][4]||g.q[1][4]?'<th>OT':''}<th>T</tr>${[0,1].map(i=>`<tr><td><b>${sn(n[i])}</b>${g.q[i].slice(0,g.q[i][4]||g.q[1-i][4]?5:4).map(x=>'<td class="mono">'+x).join('')}<td class="mono"><b>${g.sc[i]}</b></tr>`).join('')}</table></div>`;
+  h+=`<p style="margin:12px 0">${g.recap}</p><h3>Team Stats</h3><div class="sc"><table><tr><th><th>${sn(n[0])}<th>${sn(n[1])}</tr>`+st('Total yards',i=>S(i).yds||0)+st('Passing',i=>`${S(i).pc||0}/${S(i).pa||0}, ${S(i).py||0} yds`)+st('Rushing',i=>`${S(i).ra||0} att, ${S(i).ry||0} yds`)+st('First downs',i=>S(i).fd||0)+st('3rd down',i=>`${S(i).t3c||0}/${S(i).t3a||0}`)+st('4th down',i=>`${S(i).f4c||0}/${S(i).f4a||0}`)+st('Sacks taken',i=>`${S(i).sk||0}-${S(i).sky||0}`)+st('Turnovers',i=>S(i).to||0)+st('Penalties',i=>`${S(i).pen||0}-${S(i).peny||0}`)+st('Red zone',i=>`${S(i).rzt||0} trips, ${S(i).td||0} TD`)+st('FG / Punts',i=>`${S(i).fgm||0}/${S(i).fga||0} · ${S(i).pnt||0} punts`)+st('Time of poss.',i=>Math.floor((S(i).top||0)/60)+':'+String((S(i).top||0)%60).padStart(2,'0'))+'</table></div>';
+  const ro=Object.values(g.ps);
+  const sec=(t,fl,cols)=>{const a=ro.filter(fl).sort((a,b)=>(b[cols[0][1]]||0)-(a[cols[0][1]]||0));return a.length?`<h3>${t}</h3><div class="sc"><table><tr><th>Player${cols.map(c=>'<th>'+c[0]).join('')}</tr>${a.map(p=>`<tr><td>${p.n} <small>${sn(BY[p.t].name)}</small>${cols.map(c=>'<td class="mono">'+(c[2]?c[2](p):p[c[1]]||0)).join('')}</tr>`).join('')}</table></div>`:''};
+  h+=sec('Passing',p=>p.pa,[['Yds','py',p=>`${p.pc||0}/${p.pa} ${p.py||0}`],['TD','ptd'],['INT','int'],['Sk','sk']])+sec('Rushing',p=>p.ra,[['Yds','ry',p=>`${p.ra} for ${p.ry||0}`],['TD','rtd'],['Long','rl']])+sec('Receiving',p=>p.tgt,[['Yds','rcy',p=>`${p.rec||0}/${p.tgt} ${p.rcy||0}`],['TD','rctd'],['Long','rcl']])+sec('Defense',p=>p.tkl||p.sack||p.dint||p.pd,[['Tkl','tkl'],['Sack','sack'],['TFL','tfl'],['INT','dint'],['PD','pd'],['FF','ff']])+sec('Special Teams',p=>p.fga||p.pnt,[['FG','fgm',p=>`${p.fgm||0}/${p.fga||0}`],['Long','fgl'],['Punts','pnt'],['Avg','pty',p=>p.pnt?f1(p.pty/p.pnt,1):'-']]);
+  if(g.pog)h+=`<p style="margin-top:12px"><b>Player of the Game:</b> ${g.pog.n} (${g.pog.pos}, ${sn(BY[g.pog.t].name)})</p>`;
+  h+=`<h3>Drives</h3><div class="sc"><table><tr><th>Team<th>Start<th>Plays<th>Yds<th>Result</tr>${g.drives.map(d=>`<tr><td>${sn(n[d.o])}<td class="mono">${d.start}<td class="mono">${d.pl}<td class="mono">${d.y}<td>${d.res}</tr>`).join('')}</table></div>`;
+  h+=`<h3>Key Plays</h3><ul>${g.key.map(k=>'<li>'+k.txt).join('')}</ul><details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Play-by-Play (${g.pbp.length})</summary><div class="pbp">${g.pbp.map(p=>p.txt).join('<br>')}</div></details></div>`;
+  return h;
+}
+
+function render(){
+  let h='';
+  const nav=[['sched','Schedule'],['stand','Standings'],['playoffs','Playoffs'],['lead','Leaders'],['teams','Teams'],['test','Validate']];
+  $('nav').innerHTML=nav.map(([k,l])=>`<a class="${tab==k&&!view?'on':''}" onclick="tab='${k}';view=null;render()">${l}</a>`).join('');
+  if(view!=null){$('app').innerHTML=box(view);return}
+
+  if(tab=='sched'){
+    const gs=SCH.filter(g=>g.w==wk),pc=gs.filter(g=>played[g.id]).length;
+    h=`<div class="panel"><div class="row" style="margin-top:0">
+      <button onclick="wk=Math.max(1,wk-1);render()">&lt; Prev</button>
+      <h2 style="margin:0 6px">Week ${wk} <span class="m">/ ${MAXW}</span></h2>
+      <button onclick="wk=Math.min(MAXW,wk+1);render()">Next &gt;</button>
+      <span class="m mono" style="margin-left:auto">${pc}/${gs.length} played</span>
+    </div>
+    <div class="row">
+      <button class="pri" onclick="simWeek()" ${pc==gs.length?'disabled':''}>Simulate Entire Week</button>
+      <button onclick="simAll()">Sim Rest of Season</button>
+      <button onclick="reset()" style="margin-left:auto">Reset Season</button>
+    </div></div>`;
+    h+=`<div class="games-grid">`+gs.map(g=>{
+      const p=played[g.id],H=BY[g.h],A=BY[g.a];
+      return p
+        ? `<div class="card clickable" onclick="view=${g.id};render()"><div><b>${sn(A.name)}</b> <span class="mono">${p.sc[1]}</span><br><b>${sn(H.name)}</b> <span class="mono">${p.sc[0]}</span><br><small>Final · tap for box score</small></div><span class="m" style="font-size:12px">Box &rarr;</span></div>`
+        : `<div class="card"><div>${sn(A.name)} ${ovrBadge(A.q)}<br><span class="m">@</span> ${sn(H.name)} ${ovrBadge(H.q)}</div><button onclick="simOne(${g.id});save();render()">Sim</button></div>`;
+    }).join('')+`</div>`;
+  }
+  if(tab=='stand'){
+    const r=standings();
+    h=`<div class="two-col">`;
+    for(const l in LG){
+      h+=`<div class="panel"><h3>${l}</h3><div class="sc"><table><tr><th>#<th>Team<th>W<th>L<th>T<th>PF<th>PA<th>Diff</tr>`+Object.values(r).filter(x=>x.t.lg==l).sort((a,b)=>(b.w+b.tie*.5)-(a.w+a.tie*.5)||(b.pf-b.pa)-(a.pf-a.pa)).map((x,i)=>{
+        const d=x.pf-x.pa;
+        return `<tr><td class="mono">${i+1}<td>${i===0?'👑 ':''}<b>${x.t.name}</b> ${ovrBadge(x.t.q)}<td class="mono">${x.w}<td class="mono">${x.l}<td class="mono">${x.tie}<td class="mono">${x.pf}<td class="mono">${x.pa}<td class="mono">${d>0?'+'+d:d}</tr>`;
+      }).join('')+'</table></div></div>';
+    }
+    h+=`</div>`;
+  }
+  if(tab=='playoffs')h=playoffHTML();
+  if(tab=='lead')h=`<div class="panel">`+leadersHTML()+`</div>`;
+  if(tab=='teams'){
+    h=`<div class="panel"><h3>All 83 UAFL Franchises</h3><div class="sc"><table><tr><th>Team<th>League<th>OVR<th>QB<th>OL<th>DL<th>Pass %<th>Blitz %</tr>`+[...TEAMS].sort((a,b)=>b.q-a.q).map(t=>{
+      const o=p=>Math.round(t.P[p].reduce((s,x)=>s+Object.values(x.r).reduce((a,b)=>a+b)/Object.keys(x.r).length,0)/t.P[p].length);
+      return `<tr><td><b>${t.name}</b><td>${t.lg}<td>${ovrBadge(t.q)}<td class="mono">${o('QB')}<td class="mono">${o('OL')}<td class="mono">${o('DL')}<td class="mono">${Math.round(t.sch.pass*100)}%<td class="mono">${Math.round(t.sch.blitz*100)}%</tr>`;
+    }).join('')+'</table></div></div>';
+  }
+  if(tab=='test'){
+    h=`<div class="panel"><h3>Engine Validation Benchmark</h3><p class="m">Runs N fresh games through the simulator (not saved to your season) and compares sim averages against pro benchmarks.</p><div class="row"><button class="pri" onclick="runTest(300)">Run 300 Games</button><button onclick="runTest(1000)">Run 1000 Games</button></div><div id="tr"></div></div>`;
+  }
+  $('app').innerHTML=h;
+}
+
+function runTest(N){
+  $('tr').innerHTML='<p class="m">Running simulation benchmark...</p>';
+  setTimeout(()=>{
+    const a={},ad=(k,v)=>a[k]=(a[k]||0)+v;let n=0,fav=0,dec=0;
+    for(let i=0;i<N;i++){
+      const x=TEAMS[Math.floor(Math.random()*TEAMS.length)],y=TEAMS[Math.floor(Math.random()*TEAMS.length)];
+      if(x==y)continue;
+      const g=simGame(x,y,Math.floor(Math.random()*1e9));
+      if(g.win>=0&&x.q!=y.q){dec++;if((x.q>y.q)==(g.win==0))fav++}
+      for(const s of g.ts){n++;for(const k of['yds','py','ry','pa','pc','ra','sk','int','fum','fd','t3a','t3c','pen','fga','fgm','pnt','top','ptd','rtd'])ad(k,s[k]||0)}
+      ad('pts',g.sc[0]+g.sc[1]);
+    }
+    const f=(x,d=1)=>(+x).toFixed(d),R=[['Points / team',f(a.pts/n),'21-24'],['Total yds / team',f(a.yds/n,0),'320-370'],['Pass yds',f(a.py/n,0),'210-250'],['Rush yds',f(a.ry/n,0),'105-125'],['Pass att',f(a.pa/n),'31-37'],['Comp %',f(a.pc/a.pa*100),'62-66'],['Yds / pass att',f(a.py/a.pa,2),'6.2-7.2'],['Rush att',f(a.ra/n),'24-29'],['Yds / carry',f(a.ra?a.ry/a.ra:0,2),'4.1-4.5'],['Pass TD',f(a.ptd/n,2),'1.2-1.5'],['Rush TD',f(a.rtd/n,2),'0.7-0.9'],['INT',f(a.int/n,2),'0.7-0.9'],['Sacks taken',f(a.sk/n,2),'2.2-2.8'],['Fumbles',f(a.fum/n,2),'0.8-1.1'],['First downs',f(a.fd/n),'19-22'],['3rd down %',f(a.t3c/a.t3a*100),'38-42'],['Penalties',f(a.pen/n,2),'5-7'],['FG att',f(a.fga/n,2),'1.8-2.2'],['FG %',f(a.fgm/a.fga*100),'82-86'],['Punts',f(a.pnt/n,2),'4-5'],['Time of poss (min)',f(a.top/n/60),'~30'],['Higher-rated team wins',f(fav/dec*100)+'%','60-75%']];
+    $('tr').innerHTML=`<div class="sc"><table><tr><th>Stat<th>Sim<th>Pro Range</tr>${R.map(r=>`<tr><td>${r[0]}<td class="mono"><b>${r[1]}</b><td class="mono">${r[2]}</tr>`).join('')}</table></div><p class="m">${N} games simulated live.</p>`;
+  },30);
+}
+render();
+</script>
+</body>
+</html>
